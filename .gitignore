@@ -1,0 +1,4 @@
+.netlify/
+_work/
+.DS_Store
+*.single.html

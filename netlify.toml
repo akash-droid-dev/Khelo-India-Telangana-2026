@@ -1,0 +1,23 @@
+# KIYG 2026 ICT Command Centre: a static site, no build step.
+# Netlify publishes the site/ folder on every push to main (15 credits per production deploy).
+
+[build]
+  publish = "site"
+  command = ""
+  # Skip the deploy (no credits) when a push changes nothing that is published.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/ netlify.toml"
+
+# Photos, layouts and logos rarely change: let browsers keep them for a day,
+# so repeat visits do not download them again (bandwidth is 20 credits per GB).
+[[headers]]
+  for = "/photos/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+[[headers]]
+  for = "/layouts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+[[headers]]
+  for = "/brand/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
