@@ -5,7 +5,8 @@
   publish = "site"
   command = ""
   # Skip the deploy (no credits) when a push changes nothing that is published.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/ netlify.toml"
+  # Exit 1 = build, exit 0 = skip. The first deploy, or a manual redeploy of the same commit, always builds.
+  ignore = "if [ -z \"$CACHED_COMMIT_REF\" ] || [ \"$CACHED_COMMIT_REF\" = \"$COMMIT_REF\" ]; then exit 1; fi; git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/ netlify.toml"
 
 # Photos, layouts and logos rarely change: let browsers keep them for a day,
 # so repeat visits do not download them again (bandwidth is 20 credits per GB).
