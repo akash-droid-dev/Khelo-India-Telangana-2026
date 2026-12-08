@@ -2,3 +2,4 @@
 _work/
 .DS_Store
 *.single.html
+.claude/
