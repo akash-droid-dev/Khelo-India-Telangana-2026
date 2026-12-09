@@ -145,6 +145,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nm{font-weight:700;font-size:16px}
 .phone{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #sheet textarea.sh-num{min-height:150px;white-space:pre-wrap}
+.acts{display:inline-flex;gap:6px;flex-wrap:nowrap}
 .phone .num{font-family:var(--f-mono);font-size:14px;user-select:all;color:var(--ink-2)}
 .ladder{padding:12px 18px 18px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ladder .lt{width:100%;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -629,7 +630,10 @@ textarea.sh-num{font-size:13.5px;text-align:left;min-height:180px;font-family:va
   .pal{width:74px} .bubble{max-width:200px;font-size:15px;margin-bottom:40px}
   .guide:not(.big) .pal,.pal .head{width:48px;height:48px}
   .contact .phone .ibtn,.mem .phone .ibtn,.lead .phone .ibtn{padding:8px 14px;font-size:13px}
-  .lead .phone .num,.mem .phone .num,.vocard .top .phone .num{flex:1 0 100%}
+  .phone .num{flex:1 0 100%}
+  .vorow .av2 .mono{flex:1 0 100%}
+  .phone .acts,.vorow .av2 .acts{flex:1 1 100%}
+  .phone .acts .ibtn,.vorow .av2 .acts .ibtn{flex:1;justify-content:center;padding:8px 10px;font-size:13px}
   .bw-side{grid-template-columns:minmax(0,1fr)}
   .parade{height:74px} .parade::before{background-size:auto 62px;animation-name:march-s}
   .relay .baton{width:46px;height:46px;margin-left:-23px;top:2px}
@@ -909,7 +913,7 @@ section[data-sub] .head h2{font-size:clamp(22px,2.6vw,28px)}
     <div>
       <div class="search">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Try “Judo”, “Hakimpet” or “Kabir”" autocomplete="off" aria-label="Search sport, venue or person">
+        <input id="q" type="search" placeholder="Sport, venue, name or number" autocomplete="off" aria-label="Search sport, venue or person">
       </div>
       <ul class="results card" id="results" role="listbox"></ul>
       <div class="chips" id="chips"></div>
@@ -1343,7 +1347,7 @@ async function shareContact(num, fbName, fbRole){
     note: 'Pick an app, or copy the text and paste it into any chat.' });
   $('#shCopy').onclick = e => copy(text, 'Contact', e.currentTarget, true).then(ok => { if (ok) sheet.done('Contact copied. Paste it into any chat.'); });
 }
-const phoneHTML = p => p && String(p).includes('/') ? String(p).split('/').map(x => phoneHTML(x.trim())).join('') : p ? `<div class="phone"><span class="num">${fmt(p)}</span><button class="ibtn" type="button" data-copy="${esc(fmt(p))}">Copy</button><button class="ibtn" type="button" data-call="${esc(fmt(p))}">Call</button><button class="ibtn" type="button" data-share="${esc(fmt(p))}">Share</button></div>`
+const phoneHTML = p => p && String(p).includes('/') ? String(p).split('/').map(x => phoneHTML(x.trim())).join('') : p ? `<div class="phone"><span class="num">${fmt(p)}</span><span class="acts"><button class="ibtn" type="button" data-copy="${esc(fmt(p))}">Copy</button><button class="ibtn" type="button" data-call="${esc(fmt(p))}">Call</button><button class="ibtn" type="button" data-share="${esc(fmt(p))}">Share</button></span></div>`
   : `<div class="phone"><span class="muted">Number awaited</span></div>`;
 const ispCell = (x, k) => x[k] ? `<span class="isp ${k === 'primary' ? 'act' : 'bsnl'}">${esc(x[k])}</span>`
   : k === 'secondary' && x.primary ? '<span class="isp tbd">To be decided</span>' : '<span class="pill stop">Pending</span>';
@@ -1398,6 +1402,14 @@ D.venues.forEach(v => index.push({ type: 'Venue', label: v.name, hint: v.sports.
 D.team.filter(m => !m.tba).forEach(m => { const s = D.sports.find(x => x.exec && x.exec.name === m.name); if (s) index.push({ type: 'ICT', label: m.name, hint: m.sports, sport: s.id, hay: m.name }); });
 D.sports.forEach(s => { [['Venue Manager', s.vm], ['Asst. VM', s.avm], ['Comp. Manager', s.cm]].forEach(([t, p]) => { if (p) index.push({ type: t, label: p.name, hint: s.name, sport: s.id, hay: p.name }); }); });
 D.venues.forEach(v => index.push({ type: 'State Rep.', label: v.tfiber.staff, hint: short(v), sport: D.sports.find(s => s.venue === v.id).id, hay: v.tfiber.staff }));
+{ // every person on the site (DIR), searchable by name or any part of their number
+  const seen = new Set(index.filter(x => !['Sport', 'Venue'].includes(x.type)).map(x => x.label.toLowerCase()));
+  index.forEach(x => { const e = [...DIR.values()].find(e => e.name.toLowerCase() === x.label.toLowerCase()); if (e) x.hay += ' ' + e.phone.replace(/\D/g, ''); });
+  DIR.forEach((e, d) => { if (seen.has(e.name.toLowerCase())) return; seen.add(e.name.toLowerCase());
+    const role = [...e.roles][0], sport = D.sports.find(s => e.sports.has(s.name + (s.demo ? ' (demo)' : '')));
+    index.push({ type: role.length > 22 ? role.slice(0, 21) + '…' : role, label: e.name, hint: [...e.sports].join(', ') || [...e.notes][0] || role,
+      sport: sport && sport.id, phone: e.phone.split(' / ')[0], role, hay: `${e.name} ${[...e.roles].join(' ')} ${d}` }); });
+}
 let hl = -1, hits = [], missT;
 function search(q){
   q = q.trim().toLowerCase(); const ul = $('#results'); hl = -1; clearTimeout(missT);
@@ -1405,7 +1417,7 @@ function search(q){
   const words = q.split(/\s+/);
   hits = index.filter(x => words.every(w => (x.hay + ' ' + x.label).toLowerCase().includes(w))).slice(0, 7);
   ul.innerHTML = hits.length ? hits.map((h, i) => `<li><button type="button" data-i="${i}"><span><b>${esc(h.label)}</b> <small>· ${esc(h.hint)}</small></span><small>${h.type}</small></button></li>`).join('')
-    : `<li class="muted" style="padding:10px 12px">No match. Try a sport name like “Kabaddi”.</li>`;
+    : `<li class="muted" style="padding:10px 12px">No match. Try a sport, a venue, a name or a phone number.</li>`;
   if (!hits.length) missT = setTimeout(() => guide.say('Hmm, I don\'t know that one. Try a <b>sport</b> or a <b>venue</b>.', 'tilt'), 700);
 }
 $('#q').addEventListener('input', e => search(e.target.value));
@@ -1415,7 +1427,9 @@ $('#q').addEventListener('keydown', e => {
   if (e.key === 'Enter' && hits.length) pick(hits[Math.max(hl, 0)]);
 });
 $('#results').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) pick(hits[+b.dataset.i]); });
-function pick(h){ renderWho(h.sport); $('#results').innerHTML = ''; $('#q').value = ''; burstAt($('#who')); }
+function pick(h){ $('#results').innerHTML = ''; $('#q').value = '';
+  if (!h.sport && h.phone) return openCall(h.phone, h.label, h.role); // heads with no single sport
+  renderWho(h.sport); burstAt($('#who')); }
 $('#chips').innerHTML = D.sports.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => `<button class="chip" type="button" data-sport="${s.id}" aria-pressed="false">${esc(s.name)}</button>`).join('');
 $('#chips').addEventListener('click', e => { const c = e.target.closest('[data-sport]'); if (c){ renderWho(c.dataset.sport); burstAt(c); } });
 renderWho(S[store.get('kiyg-ict-sport')] ? store.get('kiyg-ict-sport') : 'badminton', true);
@@ -1471,7 +1485,7 @@ const firstDay = Math.min(...D.sports.filter(s => s.dates).map(s => s.dates[0]))
 const firstWave = D.sports.filter(s => s.dates && s.dates[0] === firstDay);
 const execs = D.team.filter(m => !m.tba).length;
 const STATUS = [
-  { t: 'Venue Recce', st: 'prog', w: '27 Nov – ongoing', d: 'Walking every venue to fix the ICT room, power and cable routes. By 5 Dec, GB has done 9 of the 13 Hyderabad sites and Globo all 13. Still open: GB at Gachibowli, Aziz Nagar, Thukkuguda and Saroornagar, and both teams at the five district venues. See the venue tracker below.', go: '#vTrack' },
+  { t: 'Venue Recce', st: 'prog', w: '27 Nov – ongoing', d: 'Walking every venue to fix the ICT room, power and cable routes. By 9 Dec, GB has done 10 of the 13 Hyderabad sites and Globo all 13. Still open: GB at Aziz Nagar, Thukkuguda and Saroornagar, and both teams at the five district venues. See the venue tracker below.', go: '#vTrack' },
   { t: 'Feasibility (Primary & Backup)', st: 'prog', w: `Primary ${illPrim}/${D.ill.length} · Backup ${illDone}/${D.ill.length}`,
     d: 'Internet feasibility is done at every venue: Hyderabad on 30 Nov, Nizamabad on 1 Dec, and Karimnagar, Hanumakonda, Khammam and Mahbubnagar on 3 Dec. ACT Fibre is the primary line.',
     bars: [['Primary Bandwidth', illPrim, D.ill.length, ''], ['Secondary Bandwidth (backup)', illDone, D.ill.length, 'b2']], go: '#bandwidth' },
@@ -2065,7 +2079,7 @@ function renderVops(q){
     const where = [...new Set(g.rows.filter(r => r.venue).map(r => short(V[r.venue])))].join(' · ') || 'TGSS Hakimpet';
     return `<div class="vocard card"><div class="top"><div class="av vm">${initials(g.vm.name)}</div><div style="min-width:0"><div class="role" style="color:#7A3FB0">Venue Manager · ${esc(where)}</div><div class="nm">${esc(g.vm.name)}</div></div>${phoneHTML(g.vm.phone)}</div>
       <div class="rows">${g.rows.map(r => `<div class="vorow">${r.id ? `<button class="sp" type="button" data-open="${r.id}">${esc(r.name)}</button>` : `<b>${esc(r.name)}</b>`}<span class="dt">${r.demo ? 'demo · ' : ''}${range(r)}</span>
-        <span class="av2">Asst. VM: ${r.avm ? `<b>${esc(r.avm.name)}</b><span class="mono">${fmt(r.avm.phone)}</span><button class="ibtn" type="button" data-copy="${esc(fmt(r.avm.phone))}">Copy</button><button class="ibtn" type="button" data-call="${esc(fmt(r.avm.phone))}">Call</button><button class="ibtn" type="button" data-share="${esc(fmt(r.avm.phone))}">Share</button>` : '<span class="na">Not assigned yet</span>'}</span></div>`).join('')}</div></div>`; }).join('')
+        <span class="av2">Asst. VM: ${r.avm ? `<b>${esc(r.avm.name)}</b><span class="mono">${fmt(r.avm.phone)}</span><span class="acts"><button class="ibtn" type="button" data-copy="${esc(fmt(r.avm.phone))}">Copy</button><button class="ibtn" type="button" data-call="${esc(fmt(r.avm.phone))}">Call</button><button class="ibtn" type="button" data-share="${esc(fmt(r.avm.phone))}">Share</button></span>` : '<span class="na">Not assigned yet</span>'}</span></div>`).join('')}</div></div>`; }).join('')
     || `<p class="muted">Nobody matches “${esc(q)}”.</p>`;
 }
 $('#vq').addEventListener('input', e => renderVops(e.target.value)); renderVops('');
