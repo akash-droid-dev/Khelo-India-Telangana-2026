@@ -152,11 +152,35 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stc .upd{font-family:var(--f-body,inherit);font-weight:600}
 @keyframes flash{0%,55%{box-shadow:0 0 0 3px var(--blue);background:#EEF3FF}100%{box-shadow:0 0 0 0 transparent}}
 .contact.flash{animation:flash 2.4s ease;scroll-margin:120px}
-/* narrow boxes (ICT leads three-up, report sidebar, small phones): buttons go 2 x 2 instead of squeezing */
-.lead .phone,.rhow .phone,.mem .phone{container-type:inline-size}
+/* ===== contact cards: name on top, every number on its own row underneath ===== */
 .lead > div:last-child{flex:1 1 auto}
-@container (max-width:300px){ .acts{display:grid;grid-template-columns:1fr 1fr;flex:1 1 100%} .acts .ibtn{justify-content:center} }
-@media (max-width:360px){ .phone .acts,.vorow .av2 .acts{display:grid;grid-template-columns:1fr 1fr} }
+.contact{grid-template-columns:auto minmax(0,1fr);row-gap:10px}
+.contact > .phones,.vocard .top > .phones,.ovc .top > .phones{grid-column:2/-1}
+.mem > .phones,.xp > .phones{grid-column:1/-1}
+.phones{container:ph/inline-size;display:grid;gap:6px;min-width:0}
+.phones .phone{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:0;padding:7px 8px 7px 12px;border-radius:12px;background:var(--bg-2)}
+.phones .phone .num{font-family:var(--f-mono);font-size:15px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.phones .phone .tag{font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7A3FB0;background:#F1E9FA;border-radius:6px;padding:2px 6px}
+.phones .phone.ask{background:none;border:1.5px dashed var(--line)}
+.ovc .top .phones .phone{background:rgba(255,255,255,.14)} .ovc .top .phones .num{color:#fff}
+.acts{display:inline-flex;gap:6px;flex-wrap:nowrap}
+.acts .ibtn{gap:6px;padding:6px 11px;min-height:34px}
+.acts .ibtn svg,.ibtn svg{width:15px;height:15px;flex:none}
+.ibtn.call{background:var(--blue);border-color:var(--blue);color:#fff}
+.ibtn.call:hover,.ibtn.wa:hover{color:#fff;filter:brightness(1.1)}
+/* narrower box: number on its line, the four buttons share the next */
+@container ph (max-width:520px){ .phones .phone .num{flex:1 0 100%} .phones .acts{flex:1 1 100%} .phones .acts .ibtn{flex:1 1 0;justify-content:center;padding:6px 4px;min-width:0} .phones .acts .ibtn.wa{flex:1.45 1 0} }
+@container ph (max-width:330px){ .phones .acts{display:grid;grid-template-columns:1fr 1fr} }
+/* the State Reps table keeps numbers inline (table cells size to content) */
+.tftbl .phones{container-type:normal} .tftbl .phones .phone{background:none;padding:0;justify-content:flex-start}
+@media (max-width:1000px){ .tftbl .phones{container-type:inline-size} .tftbl .phones .phone{background:var(--bg-2);padding:7px 8px 7px 12px} }
+.vorow > .phones{grid-column:1/-1} .vorow .phones .phone{background:#fff}
+@container ph (max-width:330px){ .phones .acts .ibtn{gap:5px} }
+@container ph (max-width:240px){ .phones .acts .ibtn svg{display:none} }
+.phones .phone.ask{flex-wrap:nowrap} .phones .phone.ask .acts{flex:0 0 auto;display:inline-flex} .phones .phone.ask .acts .ibtn{flex:none;padding:6px 11px}
+@media (max-width:600px){ .lead{gap:10px;padding:14px} .lead .av{width:40px;height:40px;font-size:14px} }
+/* desktop: keep the sport picker in view while the contacts scroll */
+@media (min-width:1001px){ .finder > div:first-child{position:sticky;top:96px} }
 .phone .num{font-family:var(--f-mono);font-size:14px;user-select:all;color:var(--ink-2)}
 .ladder{padding:12px 18px 18px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ladder .lt{width:100%;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -640,11 +664,10 @@ textarea.sh-num{font-size:13.5px;text-align:left;min-height:180px;font-family:va
   .countdown .u{min-width:46px} .countdown .u b{font-size:26px}
   .pal{width:74px} .bubble{max-width:200px;font-size:15px;margin-bottom:40px}
   .guide:not(.big) .pal,.pal .head{width:48px;height:48px}
-  .phone .num{flex:1 0 100%}
   .vorow .av2 .mono{flex:1 0 100%}
-  .phone .acts,.vorow .av2 .acts{flex:1 1 100%}
-  .phone .acts .ibtn,.vorow .av2 .acts .ibtn{flex:1 1 0;justify-content:center;padding:8px 2px;font-size:12.5px;min-width:0}
-  .phone .acts .ibtn.wa,.vorow .av2 .acts .ibtn.wa{flex:1.5 1 0}
+  .vorow .av2 .acts{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr}
+  .vorow .av2 .acts .ibtn{justify-content:center;min-width:0}
+  .contact > .phones,.vocard .top > .phones{grid-column:1/-1}
   .bw-side{grid-template-columns:minmax(0,1fr)}
   .parade{height:74px} .parade::before{background-size:auto 62px;animation-name:march-s}
   .relay .baton{width:46px;height:46px;margin-left:-23px;top:2px}
@@ -1381,12 +1404,20 @@ async function shareContact(num, fbName, fbRole){
     note: 'Pick an app, or copy the text and paste it into any chat.' });
   $('#shCopy').onclick = e => copy(text, 'Contact', e.currentTarget, true).then(ok => { if (ok) sheet.done('Contact copied. Paste it into any chat.'); });
 }
+const ICO = {
+  call: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  wa: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>' };
+const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+// Primary actions first and filled (Call, WhatsApp); Share and Copy outlined.
 const actsHTML = p => { const n = esc(fmt(p)), d = String(p).replace(/\D/g, '').slice(-10);
-  return `<span class="acts"><button class="ibtn" type="button" data-copy="${n}">Copy</button><button class="ibtn" type="button" data-call="${n}">Call</button><a class="ibtn wa" href="https://wa.me/91${d}" target="_blank" rel="noopener" aria-label="WhatsApp ${n}">WhatsApp</a><button class="ibtn" type="button" data-share="${n}">Share</button></span>`; };
+  return `<span class="acts"><button class="ibtn call" type="button" data-call="${n}">${ico('call')}<span>Call</span></button><a class="ibtn wa" href="https://wa.me/91${d}" target="_blank" rel="noopener" aria-label="WhatsApp ${n}">${ico('wa')}<span>WhatsApp</span></a><button class="ibtn" type="button" data-share="${n}">${ico('share')}<span>Share</span></button><button class="ibtn" type="button" data-copy="${n}" aria-label="Copy ${n}">${ico('copy')}<span>Copy</span></button></span>`; };
 // 8. a missing name or number points to who can fill the gap
-const askHTML = k => `<div class="phone"><span class="acts"><button class="ibtn" type="button" data-ask="${k}">${k === 'ict' ? 'Ask ICT Manager' : 'Ask Venue Ops'}</button></span></div>`;
-const phoneHTML = p => p && String(p).includes('/') ? String(p).split('/').map(x => phoneHTML(x.trim())).join('') : p ? `<div class="phone"><span class="num">${fmt(p)}</span>${actsHTML(p)}</div>`
-  : `<div class="phone"><span class="muted">Number awaited</span><span class="acts"><button class="ibtn" type="button" data-ask="ict">Ask ICT Manager</button></span></div>`;
+const askHTML = k => `<div class="phones"><div class="phone ask"><span class="muted">${k === 'ict' ? 'Number awaited' : 'No number yet'}</span><span class="acts"><button class="ibtn" type="button" data-ask="${k}">${k === 'ict' ? 'Ask ICT Manager' : 'Ask Venue Ops'}</button></span></div></div>`;
+const phoneHTML = p => { const nums = String(p || '').split('/').map(x => x.trim()).filter(x => x.replace(/\D/g, '').length >= 10);
+  if (!nums.length) return askHTML('ict');
+  return `<div class="phones">${nums.map((x, k) => `<div class="phone"><span class="num">${k ? '<span class="tag">Alt</span>' : ''}${fmt(x)}</span>${actsHTML(x)}</div>`).join('')}</div>`; };
 const ispCell = (x, k) => x[k] ? `<span class="isp ${k === 'primary' ? 'act' : 'bsnl'}">${esc(x[k])}</span>`
   : k === 'secondary' && x.primary ? '<span class="isp tbd">To be decided</span>' : '<span class="pill stop">Pending</span>';
 const bwPill = v => { const n = v.ill.length, d = v.ill.filter(x => x.status === 'Done').length, p = v.ill.filter(x => x.primary).length;
@@ -2117,7 +2148,7 @@ function renderVops(q){
     const where = [...new Set(g.rows.filter(r => r.venue).map(r => short(V[r.venue])))].join(' · ') || 'TGSS Hakimpet';
     return `<div class="vocard card"><div class="top"><div class="av vm">${initials(g.vm.name)}</div><div style="min-width:0"><div class="role" style="color:#7A3FB0">Venue Manager · ${esc(where)}</div><div class="nm">${esc(g.vm.name)}</div></div>${phoneHTML(g.vm.phone)}</div>
       <div class="rows">${g.rows.map(r => `<div class="vorow">${r.id ? `<button class="sp" type="button" data-open="${r.id}">${esc(r.name)}</button>` : `<b>${esc(r.name)}</b>`}<span class="dt">${r.demo ? 'demo · ' : ''}${range(r)}</span>
-        <span class="av2">Asst. VM: ${r.avm ? `<b>${esc(r.avm.name)}</b><span class="mono">${fmt(r.avm.phone)}</span>${actsHTML(r.avm.phone)}` : '<span class="na">Not assigned yet</span><button class="ibtn" type="button" data-ask="ops">Ask Venue Ops</button>'}</span></div>`).join('')}</div></div>`; }).join('')
+        <span class="av2">Asst. VM: ${r.avm ? `<b>${esc(r.avm.name)}</b>` : '<span class="na">Not assigned yet</span><button class="ibtn" type="button" data-ask="ops">Ask Venue Ops</button>'}</span>${r.avm ? phoneHTML(r.avm.phone) : ''}</div>`).join('')}</div></div>`; }).join('')
     || `<p class="muted">Nobody matches “${esc(q)}”.</p>`;
 }
 $('#vq').addEventListener('input', e => renderVops(e.target.value)); renderVops('');
