@@ -1001,12 +1001,12 @@ section[data-sub] .head h2{font-size:clamp(22px,2.6vw,28px)}
       <div class="mail card">
         <div class="bar"><i></i><i></i><i></i><span>New message · approval request</span></div>
         <div class="mrow"><span class="k">From</span><span><span class="tok">Competition Manager <small id="mFromVenue"></small></span></span></div>
-        <div class="mrow"><span class="k">To</span><span><span class="tok sai">SAI</span></span></div>
+        <div class="mrow"><span class="k">To</span><span id="mTo"></span></div>
         <div class="mrow"><span class="k">CC</span><span id="mCc"></span></div>
         <div class="mrow"><span class="k">Subject</span><span id="mSubj"></span></div>
         <div class="mbody" id="mBody"></div>
         <div class="mfoot"><label class="muted" for="mVenue" style="font-size:13px;font-weight:600">Mail for</label>
-          <select id="mVenue"></select><button class="btn orange" id="mCopy" type="button">Copy mail text</button></div>
+          <select id="mVenue"></select><button class="btn orange" id="mCopy" type="button">Copy mail text</button><a class="btn line" id="mMail" href="#" target="_top">Open in mail app</a></div>
       </div>
     </div>
     <div>
@@ -1053,7 +1053,7 @@ section[data-sub] .head h2{font-size:clamp(22px,2.6vw,28px)}
 
 <section id="vops"><div class="wrap">
   <div class="head"><div><div class="kicker">Venue operations</div><h2>Venue <em>Managers</em></h2>
-    <p>The Venue Manager and Assistant Venue Manager run each venue. The ICT executive works with them every day, and the Venue Manager is in CC on every additional requirement mail to SAI.</p></div>
+    <p>The Venue Manager and Assistant Venue Manager run each venue. The ICT executive works with them every day, and Go Bananas (project@gobananas.co.in) is in CC on every additional requirement mail.</p></div>
     <input class="tfind" id="vq" type="search" placeholder="Filter by name or sport" aria-label="Filter venue managers"></div>
   <div class="vohead" id="vohead"></div>
   <div class="vogrid" id="vogrid"></div>
@@ -1778,7 +1778,7 @@ $('#stages').innerHTML = STAGES.map(([h, items], i) => `<div class="stage card${
 
 /* ================= approvals ================= */
 const STEPS = [['Request raised', 'Venue / Competition Manager: item, quantity, location & reason'],
-  ['Mailed to SAI', 'Competition Manager mails SAI with the venue\'s State Representative, FA Head & Sub FA Head – ICT (EMA) and the Venue Manager in CC', true],
+  ['Mailed for approval', 'Competition Manager mails kheloindiaevents@gmail.com and satgkheloindia@gmail.com, with the seven standard addresses in CC (SATG, Deloitte PMU, the EMA, Go Bananas and others; see the mail)', true],
   ['SAI approves on the mail', 'Approval comes back on the same mail thread', true],
   ['Implemented by the EMA', 'Venue ICT team installs & tests, only after the approval mail'],
   ['Logged', 'ICT executive enters it in the additional requirement sheet with the mail reference'],
@@ -1786,20 +1786,25 @@ const STEPS = [['Request raised', 'Venue / Competition Manager: item, quantity, 
 $('#steps').innerHTML = STEPS.map(([b, s, k]) => `<li${k ? ' class="key"' : ''}><div><b>${b}</b><span>${s}</span></div></li>`).join('');
 $('#mVenue').innerHTML = D.sports.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => `<option value="${s.id}">${esc(s.name)} – ${esc(short(V[s.venue]))}</option>`).join('');
 function fly(){ const e = $('#env'); e.classList.remove('fly'); void e.getBoundingClientRect(); e.classList.add('fly'); }
-const ccList = s => { const v = V[s.venue]; return [[v.tfiber.staff, 'State Representative, venue'], [LEAD[0].name, 'FA Head – ICT, EMA'], [LEAD[1].name, 'Sub FA Head – ICT, EMA'], [s.vm ? s.vm.name : 'Venue Manager', 'Venue Manager']]; };
+// Recipients for every additional requirement mail (same for all sports)
+const MAIL_TO = ['kheloindiaevents@gmail.com', 'satgkheloindia@gmail.com'];
+const MAIL_CC = ['Vcmdsatg@gmail.com', 'commissioner-mmc@telangana.gov.in', 'deloittepmuk@gmail.com', 'sports@collagedesign.net', 'emakiyg2026@gmail.com', 'project@gobananas.co.in', 'Sandeep@showboathub.com'];
 function renderMail(id){
   const s = S[id], v = V[s.venue];
   $('#mFromVenue').textContent = `· ${s.name}, ${short(v)}`;
-  $('#mCc').innerHTML = ccList(s).map(([n, r]) => `<span class="tok">${esc(n)} <small>${esc(r)}</small></span>`).join('');
+  $('#mTo').innerHTML = MAIL_TO.map(a => `<span class="tok sai">${esc(a)}</span>`).join('');
+  $('#mCc').innerHTML = MAIL_CC.map(a => `<span class="tok">${esc(a)}</span>`).join('');
   $('#mSubj').textContent = `Additional ICT requirement – ${s.name}, ${short(v)}`;
   $('#mBody').textContent = `Dear SAI team,\n\nKindly approve the following additional ICT requirement for ${s.name} at ${s.sub}${s.sub !== v.name ? ', ' + v.name : ''}:\n• Item & quantity: \n• Location in venue: \n• Needed by (date & session): \n• Reason: \n\nThe EMA ICT team will start once approved on this mail.\n\nRegards,\nCompetition Manager`;
 }
+function mailHref(){ const q = `cc=${encodeURIComponent(MAIL_CC.join(','))}&subject=${encodeURIComponent($('#mSubj').textContent)}&body=${encodeURIComponent($('#mBody').textContent)}`;
+  $('#mMail').href = `mailto:${MAIL_TO.join(',')}?${q}`; }
+new MutationObserver(mailHref).observe($('#mBody'), { childList: true, characterData: true, subtree: true });
 $('#mVenue').addEventListener('change', e => { renderMail(e.target.value); fly(); });
 const startSport = S[store.get('kiyg-ict-sport')] ? store.get('kiyg-ict-sport') : 'badminton';
 $('#mVenue').value = startSport; renderMail(startSport);
 $('#mCopy').addEventListener('click', e => { const s = S[$('#mVenue').value];
-  const cc = ccList(s).map(([n, r]) => `${n} (${r})`).join(', ');
-  copy(`To: SAI\nCC: ${cc}\nSubject: ${$('#mSubj').textContent}\n\n${$('#mBody').textContent}`, 'Mail text', e.currentTarget); fly(); });
+  copy(`To: ${MAIL_TO.join(', ')}\nCC: ${MAIL_CC.join(', ')}\nSubject: ${$('#mSubj').textContent}\n\n${$('#mBody').textContent}`, 'Mail text', e.currentTarget); fly(); });
 document.addEventListener('click', e => { const a = e.target.closest('[data-mailsport]'); if (a){ $('#mVenue').value = a.dataset.mailsport; renderMail(a.dataset.mailsport); setTimeout(fly, 700); } });
 
 /* ================= bandwidth ================= */
@@ -2246,7 +2251,7 @@ const LINES = {
   approvals: ['Additional requirements? <b>Mail first</b>, SAI approves, then we build.', 'thumbs'],
   bandwidth: ['Two lines at every venue: <b>Primary</b> and <b>Secondary Bandwidth</b>.', 'spin'],
   team: ['Meet the ICT squad. Tap <b>Copy</b> to grab a number.', 'wave'],
-  vops: ['Venue Managers run the show. Keep them in CC on additional requirements!', 'thumbs'],
+  vops: ['Venue Managers run the show. Loop them in on additional requirements!', 'thumbs'],
   tfiber: ['Internet trouble at a sport? Here\'s its <b>State Representative</b>.', 'spin'],
   directory: ['Every number in one place. Search a name or a sport!', 'thumbs'],
   xdept: ['Need Overlays or Accreditation at a venue? Pick the venue here!', 'wave'],
