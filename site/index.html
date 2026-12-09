@@ -144,6 +144,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .role{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .nm{font-weight:700;font-size:16px}
 .phone{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#sheet textarea.sh-num{min-height:150px;white-space:pre-wrap}
 .phone .num{font-family:var(--f-mono);font-size:14px;user-select:all;color:var(--ink-2)}
 .ladder{padding:12px 18px 18px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ladder .lt{width:100%;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -1279,16 +1280,70 @@ function openCall(num, who, role){
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-copy]'); if (b){ copy(b.dataset.copy, b.dataset.label || 'Number', b); return; }
-  const c = e.target.closest('[data-call]'); if (c){ e.preventDefault();
-    const box = c.closest('.contact,.mem,.lead,.vorow,.ovc .top,.top,.vdetail,.rhow,.tfrow');
-    const isAvm = box && box.classList.contains('vorow');
-    const who = box && (box.querySelector(isAvm ? '.av2 b' : '.nm,b') || {}).textContent;
-    const role = isAvm ? 'Assistant Venue Manager · ' + (box.querySelector('.sp,b') || {}).textContent
-      : box && box.classList.contains('mem') ? 'EMA ICT Executive · ' + (box.querySelector('.s') || {}).textContent
-      : box && (box.querySelector('.role,.s') || {}).textContent;
-    openCall(c.dataset.call, who, role); }
+  const c = e.target.closest('[data-call]'); if (c){ e.preventDefault(); const [who, role] = whoRole(c); openCall(c.dataset.call, who, role); return; }
+  const s = e.target.closest('[data-share]'); if (s){ e.preventDefault(); const [who, role] = whoRole(s); shareContact(s.dataset.share, who, role); }
 });
-const phoneHTML = p => p && String(p).includes('/') ? String(p).split('/').map(x => phoneHTML(x.trim())).join('') : p ? `<div class="phone"><span class="num">${fmt(p)}</span><button class="ibtn" type="button" data-copy="${esc(fmt(p))}">Copy</button><button class="ibtn" type="button" data-call="${esc(fmt(p))}">Call</button></div>`
+function whoRole(btn){
+  const box = btn.closest('.contact,.mem,.lead,.vorow,.ovc .top,.top,.vdetail,.rhow,.tfrow');
+  const isAvm = box && box.classList.contains('vorow');
+  const who = box && (box.querySelector(isAvm ? '.av2 b' : '.nm,b') || {}).textContent;
+  const role = isAvm ? 'Assistant Venue Manager · ' + (box.querySelector('.sp,b') || {}).textContent
+    : box && box.classList.contains('mem') ? 'EMA ICT Executive · ' + (box.querySelector('.s') || {}).textContent
+    : box && (box.querySelector('.role,.s') || {}).textContent;
+  return [who, role];
+}
+// Everyone on the site, keyed by 10-digit number, so a shared card lists every role, sport and venue that number holds.
+const DIR = (() => {
+  const m = new Map(), digits = p => String(p || '').split('/').map(x => x.replace(/\D/g, '').slice(-10)).filter(x => x.length === 10);
+  const where = s => s.sub && s.sub !== V[s.venue].name ? `${s.sub}, ${V[s.venue].name}` : V[s.venue].name;
+  const add = (p, role, sport, venue, note) => { if (!p || !p.phone || /^Name /.test(p.name)) return;
+    const tag = (p.name.match(/\(([^)]+)\)\s*$/) || [])[1], name = p.name.replace(/\s*\([^)]*\)\s*$/, '');
+    digits(p.phone).forEach(d => {
+      if (!m.has(d)) m.set(d, { name, phone: fmt(p.phone), roles: new Set(), sports: new Set(), venues: new Set(), notes: new Set() });
+      const e = m.get(d); e.roles.add(tag ? `${role} (${tag})` : role);
+      if (sport) e.sports.add(sport); if (venue) e.venues.add(venue); if (note) e.notes.add(note); }); };
+  const zone = n => D.oversight[n] ? `Coverage: ${D.oversight[n].zone}` : 'Coverage: all venues';
+  D.leadership.forEach(l => add(l, l.role, null, null, zone(l.name)));
+  D.vops_heads.forEach(l => add(l, l.role, null, null, 'Coverage: all venues'));
+  D.sports.forEach(s => { const sp = s.name + (s.demo ? ' (demo)' : ''), vn = where(s);
+    add(s.vm, 'Venue Manager', sp, vn); add(s.avm, 'Assistant Venue Manager', sp, vn);
+    add(s.cm, 'Competition Manager', sp, vn, s.cm && s.cm.org ? `Organisation: ${s.cm.org}` : null);
+    if (s.exec && !s.exec.tba) add(s.exec, 'EMA ICT Executive', sp, vn);
+    (D.depts[s.id] || []).forEach(([role, ps]) => ps.forEach(p => add(p, role, sp, vn))); });
+  D.extra_schedule.forEach(x => { add(x.vm, 'Venue Manager', `${x.name} (demo)`, x.venue); add(x.avm, 'Assistant Venue Manager', `${x.name} (demo)`, x.venue); });
+  D.team.filter(t => !t.tba).forEach(t => { if (!digits(t.phone).some(d => m.has(d))) add(t, 'EMA ICT Executive', t.sports, t.venue); });
+  D.venues.forEach(v => { const t = v.tfiber; if (t && t.staff) v.sports.forEach(sp => add({ name: t.staff, phone: t.phone }, `State Representative${t.designation ? ' – ' + t.designation : ''}`, sp, v.full)); });
+  return m;
+})();
+function shareText(num, fbName, fbRole){
+  const d = String(num).replace(/\D/g, '').slice(-10), e = DIR.get(d), many = n => n > 1 ? 's' : '';
+  const L = [`*${e ? e.name : (fbName || 'Contact').trim()}*`];
+  const roles = e ? [...e.roles] : fbRole ? [fbRole.trim()] : [];
+  if (roles.length) L.push(`Designation: ${roles.join(' · ')}`);
+  if (e && e.sports.size) L.push(`Sport${many(e.sports.size)}: ${[...e.sports].join(', ')}`);
+  if (e && e.venues.size) L.push(`Venue${many(e.venues.size)}: ${[...e.venues].join(' | ')}`);
+  if (e) e.notes.forEach(n => L.push(n));
+  L.push(`Phone: ${e ? e.phone : fmt(num)}`, '', 'Khelo India Youth Games 2026 · Telangana');
+  return { name: e ? e.name : (fbName || 'Contact').trim(), text: L.join('\n') };
+}
+async function shareContact(num, fbName, fbRole){
+  const { name, text } = shareText(num, fbName, fbRole);
+  // Phones and tablets: the system share sheet (WhatsApp, Telegram, SMS, ...). Desktops: our own panel.
+  if (navigator.share && matchMedia('(pointer:coarse)').matches){
+    try { await navigator.share({ title: name, text }); return; }
+    catch (err){ if (err && err.name === 'AbortError') return; }
+  }
+  const u = encodeURIComponent(text);
+  sheet.open({ kind: 'Share contact', title: name, value: text, multi: true,
+    acts: `<a class="btn wa" href="https://wa.me/?text=${u}" target="_blank" rel="noopener">WhatsApp</a>`
+      + `<a class="btn line" href="https://t.me/share/url?url=${encodeURIComponent(location.origin)}&text=${u}" target="_blank" rel="noopener">Telegram</a>`
+      + `<a class="btn line" href="mailto:?subject=${encodeURIComponent('Contact: ' + name)}&body=${u}" target="_top">Email</a>`
+      + `<a class="btn line" href="sms:?&body=${u}" target="_top">SMS</a>`
+      + `<button class="btn line" type="button" id="shCopy">Copy text</button>`,
+    note: 'Pick an app, or copy the text and paste it into any chat.' });
+  $('#shCopy').onclick = e => copy(text, 'Contact', e.currentTarget, true).then(ok => { if (ok) sheet.done('Contact copied. Paste it into any chat.'); });
+}
+const phoneHTML = p => p && String(p).includes('/') ? String(p).split('/').map(x => phoneHTML(x.trim())).join('') : p ? `<div class="phone"><span class="num">${fmt(p)}</span><button class="ibtn" type="button" data-copy="${esc(fmt(p))}">Copy</button><button class="ibtn" type="button" data-call="${esc(fmt(p))}">Call</button><button class="ibtn" type="button" data-share="${esc(fmt(p))}">Share</button></div>`
   : `<div class="phone"><span class="muted">Number awaited</span></div>`;
 const ispCell = (x, k) => x[k] ? `<span class="isp ${k === 'primary' ? 'act' : 'bsnl'}">${esc(x[k])}</span>`
   : k === 'secondary' && x.primary ? '<span class="isp tbd">To be decided</span>' : '<span class="pill stop">Pending</span>';
@@ -2010,7 +2065,7 @@ function renderVops(q){
     const where = [...new Set(g.rows.filter(r => r.venue).map(r => short(V[r.venue])))].join(' · ') || 'TGSS Hakimpet';
     return `<div class="vocard card"><div class="top"><div class="av vm">${initials(g.vm.name)}</div><div style="min-width:0"><div class="role" style="color:#7A3FB0">Venue Manager · ${esc(where)}</div><div class="nm">${esc(g.vm.name)}</div></div>${phoneHTML(g.vm.phone)}</div>
       <div class="rows">${g.rows.map(r => `<div class="vorow">${r.id ? `<button class="sp" type="button" data-open="${r.id}">${esc(r.name)}</button>` : `<b>${esc(r.name)}</b>`}<span class="dt">${r.demo ? 'demo · ' : ''}${range(r)}</span>
-        <span class="av2">Asst. VM: ${r.avm ? `<b>${esc(r.avm.name)}</b><span class="mono">${fmt(r.avm.phone)}</span><button class="ibtn" type="button" data-copy="${esc(fmt(r.avm.phone))}">Copy</button><button class="ibtn" type="button" data-call="${esc(fmt(r.avm.phone))}">Call</button>` : '<span class="na">Not assigned yet</span>'}</span></div>`).join('')}</div></div>`; }).join('')
+        <span class="av2">Asst. VM: ${r.avm ? `<b>${esc(r.avm.name)}</b><span class="mono">${fmt(r.avm.phone)}</span><button class="ibtn" type="button" data-copy="${esc(fmt(r.avm.phone))}">Copy</button><button class="ibtn" type="button" data-call="${esc(fmt(r.avm.phone))}">Call</button><button class="ibtn" type="button" data-share="${esc(fmt(r.avm.phone))}">Share</button>` : '<span class="na">Not assigned yet</span>'}</span></div>`).join('')}</div></div>`; }).join('')
     || `<p class="muted">Nobody matches “${esc(q)}”.</p>`;
 }
 $('#vq').addEventListener('input', e => renderVops(e.target.value)); renderVops('');
