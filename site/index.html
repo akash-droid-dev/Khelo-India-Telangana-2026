@@ -1778,7 +1778,7 @@ $('#stages').innerHTML = STAGES.map(([h, items], i) => `<div class="stage card${
 
 /* ================= approvals ================= */
 const STEPS = [['Request raised', 'Venue / Competition Manager: item, quantity, location & reason'],
-  ['Mailed for approval', 'Competition Manager mails kheloindiaevents@gmail.com and satgkheloindia@gmail.com, with the seven standard addresses in CC (SATG, Deloitte PMU, the EMA, Go Bananas and others; see the mail)', true],
+  ['Mailed for approval', 'Competition Manager mails kheloindiaevents@gmail.com and satgkheloindia@gmail.com, with the standard addresses in CC (SATG, Deloitte PMU, the EMA, Go Bananas, Showboat and others; see the mail)', true],
   ['SAI approves on the mail', 'Approval comes back on the same mail thread', true],
   ['Implemented by the EMA', 'Venue ICT team installs & tests, only after the approval mail'],
   ['Logged', 'ICT executive enters it in the additional requirement sheet with the mail reference'],
@@ -1788,12 +1788,14 @@ $('#mVenue').innerHTML = D.sports.slice().sort((a, b) => a.name.localeCompare(b.
 function fly(){ const e = $('#env'); e.classList.remove('fly'); void e.getBoundingClientRect(); e.classList.add('fly'); }
 // Recipients for every additional requirement mail (same for all sports)
 const MAIL_TO = ['kheloindiaevents@gmail.com', 'satgkheloindia@gmail.com'];
-const MAIL_CC = ['Vcmdsatg@gmail.com', 'commissioner-mmc@telangana.gov.in', 'deloittepmuk@gmail.com', 'sports@collagedesign.net', 'emakiyg2026@gmail.com', 'project@gobananas.co.in', 'Sandeep@showboathub.com'];
+const MAIL_CC = ['Vcmdsatg@gmail.com', 'commissioner-mmc@telangana.gov.in', 'deloittepmuk@gmail.com', 'sports@collagedesign.net', 'emakiyg2026@gmail.com',
+  'project@gobananas.co.in', 'Tejas.pandya@gobananas.co.in', 'evan@showboathub.com', 'sandeep@showboathub.com', 'sanket@showboathub.com', 'jeevak@showboathub.com'];
+const MAIL_NAMES = { 'evan@showboathub.com': 'Evan Srivastava', 'sandeep@showboathub.com': 'Sandeep Sinha', 'sanket@showboathub.com': 'Sanket Soni', 'jeevak@showboathub.com': 'Jeevak Gaikwad' };
 function renderMail(id){
   const s = S[id], v = V[s.venue];
   $('#mFromVenue').textContent = `· ${s.name}, ${short(v)}`;
   $('#mTo').innerHTML = MAIL_TO.map(a => `<span class="tok sai">${esc(a)}</span>`).join('');
-  $('#mCc').innerHTML = MAIL_CC.map(a => `<span class="tok">${esc(a)}</span>`).join('');
+  $('#mCc').innerHTML = MAIL_CC.map(a => `<span class="tok">${MAIL_NAMES[a] ? `${esc(MAIL_NAMES[a])} <small>${esc(a)}</small>` : esc(a)}</span>`).join('');
   $('#mSubj').textContent = `Additional ICT requirement – ${s.name}, ${short(v)}`;
   $('#mBody').textContent = `Dear SAI team,\n\nKindly approve the following additional ICT requirement for ${s.name} at ${s.sub}${s.sub !== v.name ? ', ' + v.name : ''}:\n• Item & quantity: \n• Location in venue: \n• Needed by (date & session): \n• Reason: \n\nThe EMA ICT team will start once approved on this mail.\n\nRegards,\nCompetition Manager`;
 }
